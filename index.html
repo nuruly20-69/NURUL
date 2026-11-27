@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asesmen Biologi SMA – Benar atau Salah</title>
+<style>
+:root{
+  --bg:#f2f7f4; --card:#ffffff; --ink:#10302b; --muted:#566b66; --line:#d3e2db;
+  --ok:#1f7a5c; --ok-bg:#e1f3ea; --no:#b8304f; --no-bg:#fbe6ec; --accent:#10302b; --accent-ink:#ffffff;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1f1b; --card:#142a25; --ink:#e6f2ee; --muted:#9bb3ac; --line:#274239;
+  --ok:#5fd0a3; --ok-bg:#12382c; --no:#f08aa2; --no-bg:#3b1822; --accent:#e6f2ee; --accent-ink:#0d1f1b;}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;line-height:1.55;min-height:100vh}
+main{max-width:680px;margin:0 auto;padding:28px 18px 60px}
+h1,h2,.q{font-family:Georgia,"Times New Roman",serif}
+h1{font-size:clamp(1.8rem,5vw,2.4rem);line-height:1.15;margin:0 0 10px}
+h2{margin:0 0 8px}
+p{margin:0 0 14px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--bg);color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:12px 20px;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.hidden{display:none}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.meta{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted)}
+.q{font-size:1.3rem;line-height:1.45;margin:18px 0 20px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice{padding:16px;font-size:1.1rem;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.choice:hover:not(:disabled){border-color:var(--ink)}
+.choice.correct{background:var(--ok-bg);border-color:var(--ok);color:var(--ink)}
+.choice.wrong{background:var(--no-bg);border-color:var(--no);color:var(--ink)}
+.choice:disabled{opacity:1;cursor:default}
+.fb{margin-top:18px;padding:14px 16px;border-radius:10px;border-left:5px solid var(--ok);background:var(--ok-bg)}
+.fb.bad{border-color:var(--no);background:var(--no-bg)}
+.fb strong{display:block;margin-bottom:4px}
+.score{font-family:Georgia,serif;font-size:3.2rem;line-height:1;margin:6px 0}
+.rev{border-top:1px solid var(--line);padding:12px 0}
+.rev:first-child{border-top:0}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:99px;margin-right:6px}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.no{background:var(--no-bg);color:var(--no)}
+#status{margin-top:12px;font-weight:600}
+@media (max-width:420px){.choices{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+
+<!-- LAYAR 1: IDENTITAS -->
+<section id="start">
+  <h1>Asesmen Biologi SMA</h1>
+  <p class="muted">30 pernyataan Benar/Salah. Setelah memilih jawaban, penjelasan langsung muncul. Hasil akhir dapat dikirim ke email guru.</p>
+  <div class="card">
+    <label for="nama">Nama lengkap</label>
+    <input id="nama" autocomplete="name" placeholder="Contoh: Siti Aisyah">
+    <label for="kelas">Kelas</label>
+    <input id="kelas" placeholder="Contoh: XI IPA 2">
+    <div class="row"><button id="btnStart">Mulai asesmen</button></div>
+    <p id="err" class="hidden" style="color:var(--no);margin-top:12px">Isi nama dan kelas terlebih dahulu.</p>
+  </div>
+</section>
+
+<!-- LAYAR 2: SOAL -->
+<section id="quiz" class="hidden">
+  <div class="meta"><span id="no">Soal 1 dari 30</span><span id="liveScore">Benar: 0</span></div>
+  <div class="bar" role="progressbar" aria-label="Kemajuan"><i id="prog"></i></div>
+  <div class="card">
+    <p class="q" id="qtext"></p>
+    <div class="choices">
+      <button class="choice" id="bBenar">Benar</button>
+      <button class="choice" id="bSalah">Salah</button>
+    </div>
+    <div id="fb" class="fb hidden" aria-live="polite"></div>
+    <div class="row"><button id="btnNext" class="hidden">Lanjut</button></div>
+  </div>
+</section>
+
+<!-- LAYAR 3: HASIL -->
+<section id="result" class="hidden">
+  <div class="card">
+    <p class="muted" id="who"></p>
+    <div class="score" id="scoreBig"></div>
+    <p id="grade"></p>
+    <div class="row">
+      <button id="btnSend">Kirim hasil ke email guru</button>
+      <button id="btnMail" class="ghost">Kirim lewat aplikasi email</button>
+      <button id="btnCopy" class="ghost">Salin hasil</button>
+      <button id="btnRetry" class="ghost">Ulangi</button>
+    </div>
+    <p id="status" aria-live="polite"></p>
+  </div>
+  <h2 style="margin-top:28px">Pembahasan</h2>
+  <div class="card" id="review"></div>
+</section>
+
+</main>
+
+<script>
+/* ============ PENGATURAN (UBAH DI SINI) ============ */
+const CONFIG = {
+  // Tempel endpoint Formspree Anda, contoh: "https://formspree.io/f/xyzabcde"
+  FORMSPREE_URL: "",
+  // Email guru untuk tombol cadangan "aplikasi email"
+  EMAIL_GURU: "emailanda@gmail.com",
+  JUDUL: "Asesmen Biologi SMA"
+};
+
+/* ============ BANK SOAL (a = true berarti pernyataan BENAR) ============ */
+const SOAL = [
+ {t:"Sel darah merah (eritrosit) mengangkut oksigen karena mengandung hemoglobin.",a:true,e:"Hemoglobin mengikat O₂ di paru-paru dan melepasnya di jaringan."},
+ {t:"Trombosit berfungsi memfagositosis kuman yang masuk ke tubuh.",a:false,e:"Fagositosis dilakukan leukosit (misalnya neutrofil dan monosit). Trombosit berperan dalam pembekuan darah."},
+ {t:"Vena pulmonalis membawa darah kaya oksigen dari paru-paru ke serambi kiri jantung.",a:true,e:"Vena pulmonalis adalah pengecualian: vena yang membawa darah kaya O₂."},
+ {t:"Semua arteri membawa darah yang kaya oksigen.",a:false,e:"Arteri pulmonalis membawa darah miskin O₂ dari bilik kanan ke paru-paru."},
+ {t:"Katup bikuspid (mitral) terletak di antara serambi kiri dan bilik kiri.",a:true,e:"Katup bikuspid mencegah aliran balik darah dari bilik kiri ke serambi kiri. Di sisi kanan terdapat katup trikuspid."},
+ {t:"Orang bergolongan darah O dapat menerima transfusi dari semua golongan darah ABO.",a:false,e:"Golongan O adalah donor universal, tetapi hanya dapat menerima darah golongan O karena memiliki antibodi anti-A dan anti-B."},
+ {t:"Pertukaran O₂ dan CO₂ di alveolus terjadi secara difusi.",a:true,e:"Gas berpindah dari konsentrasi tinggi ke rendah melalui dinding alveolus yang tipis dan lembap."},
+ {t:"Pada pernapasan dada saat inspirasi, otot antar tulang rusuk berkontraksi sehingga tulang rusuk terangkat.",a:true,e:"Rongga dada membesar, tekanan udara di paru-paru turun, sehingga udara masuk."},
+ {t:"Saat inspirasi, diafragma berelaksasi dan melengkung ke atas.",a:false,e:"Saat inspirasi diafragma berkontraksi dan mendatar. Saat ekspirasi diafragma berelaksasi dan melengkung ke atas."},
+ {t:"Sebagian besar CO₂ diangkut darah dalam bentuk ion bikarbonat (HCO₃⁻).",a:true,e:"Sekitar 70% CO₂ diangkut sebagai bikarbonat, sisanya terikat hemoglobin atau terlarut di plasma."},
+ {t:"Unit struktural dan fungsional ginjal adalah nefron.",a:true,e:"Setiap nefron terdiri atas badan Malpighi, tubulus kontortus proksimal, lengkung Henle, dan tubulus kontortus distal."},
+ {t:"Filtrasi darah pada nefron terjadi di tubulus kontortus proksimal.",a:false,e:"Filtrasi terjadi di badan Malpighi (glomerulus dan kapsul Bowman). Tubulus proksimal adalah tempat reabsorpsi."},
+ {t:"Urin primer mengandung glukosa dan asam amino, tetapi tidak mengandung protein.",a:true,e:"Molekul besar seperti protein tidak lolos filtrasi, sedangkan zat berukuran kecil lolos ke kapsul Bowman."},
+ {t:"Hormon ADH meningkatkan reabsorpsi air di tubulus kontortus distal dan tubulus kolektivus.",a:true,e:"ADH membuat urin lebih pekat dan volumenya sedikit. Kekurangan ADH menyebabkan diabetes insipidus."},
+ {t:"Hati mengubah amonia hasil metabolisme protein menjadi urea.",a:true,e:"Proses ini disebut siklus ornitin (siklus urea), karena amonia bersifat toksik."},
+ {t:"Penyerapan sebagian besar zat makanan terjadi di usus besar.",a:false,e:"Penyerapan utama terjadi di usus halus (jejunum dan ileum). Usus besar menyerap air dan mineral."},
+ {t:"Enzim pepsin bekerja optimal pada suasana basa di usus halus.",a:false,e:"Pepsin bekerja pada pH sangat asam (sekitar 2) di lambung, dengan bantuan HCl."},
+ {t:"Enzim amilase pada ludah mulai mencerna amilum menjadi maltosa di rongga mulut.",a:true,e:"Pencernaan kimiawi karbohidrat dimulai di mulut oleh amilase (ptialin)."},
+ {t:"Asam lemak dan gliserol hasil pencernaan lemak diserap ke pembuluh limfa (lakteal) pada vili.",a:true,e:"Hasil pencernaan lemak masuk ke lakteal, bukan kapiler darah, lalu menuju sirkulasi darah lewat sistem limfa."},
+ {t:"Vitamin K dihasilkan oleh bakteri Escherichia coli di usus besar.",a:true,e:"E. coli juga menghasilkan vitamin B12 dan membantu pembusukan sisa makanan."},
+ {t:"Neuron sensorik membawa impuls dari sistem saraf pusat ke efektor.",a:false,e:"Neuron sensorik membawa impuls dari reseptor ke sistem saraf pusat. Impuls ke efektor dibawa neuron motorik."},
+ {t:"Pada umumnya, gerak refleks diproses di otak.",a:false,e:"Gerak refleks umumnya diproses di sumsum tulang belakang sehingga respons berlangsung cepat tanpa melibatkan otak."},
+ {t:"Saraf simpatik berfungsi mempercepat denyut jantung.",a:true,e:"Saraf simpatik menyiapkan tubuh menghadapi bahaya, sedangkan saraf parasimpatik memperlambat denyut jantung."},
+ {t:"Insulin dihasilkan sel beta pulau Langerhans pankreas dan menurunkan kadar glukosa darah.",a:true,e:"Insulin memicu sel menyerap glukosa dan hati menyimpannya sebagai glikogen. Glukagon bekerja sebaliknya."},
+ {t:"Hormon tiroksin dihasilkan oleh kelenjar hipofisis.",a:false,e:"Tiroksin dihasilkan kelenjar tiroid. Hipofisis menghasilkan TSH yang merangsang tiroid."},
+ {t:"Otot jantung berbentuk lurik tetapi bekerja di luar kendali kesadaran.",a:true,e:"Otot jantung bercabang, berinti satu di tengah, dan bekerja secara involunter."},
+ {t:"Otot polos menyusun dinding saluran pencernaan dan berkontraksi lambat serta tidak mudah lelah.",a:true,e:"Otot polos bekerja involunter dan diatur sistem saraf otonom."},
+ {t:"Antibodi dihasilkan oleh limfosit T.",a:false,e:"Antibodi dihasilkan sel plasma yang berasal dari limfosit B. Limfosit T berperan dalam imunitas seluler."},
+ {t:"Vaksinasi menghasilkan kekebalan aktif buatan.",a:true,e:"Vaksin berisi antigen yang dilemahkan atau dimatikan sehingga tubuh membentuk antibodi dan sel memori sendiri."},
+ {t:"Sendi engsel, seperti pada siku, memungkinkan gerakan ke segala arah.",a:false,e:"Sendi engsel hanya bergerak pada satu bidang. Gerakan ke segala arah dimiliki sendi peluru, seperti pada bahu."}
+];
+
+/* ============ LOGIKA ============ */
+const $ = id => document.getElementById(id);
+let idx = 0, jawab = [], nama = "", kelas = "";
+
+function show(id){ ["start","quiz","result"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0,0); }
+
+$("btnStart").onclick = () => {
+  nama = $("nama").value.trim(); kelas = $("kelas").value.trim();
+  if(!nama || !kelas){ $("err").classList.remove("hidden"); return; }
+  $("err").classList.add("hidden");
+  idx = 0; jawab = []; show("quiz"); render();
+};
+
+function benarCount(){ return jawab.filter((j,i) => j === SOAL[i].a).length; }
+
+function render(){
+  const s = SOAL[idx];
+  $("no").textContent = `Soal ${idx+1} dari ${SOAL.length}`;
+  $("liveScore").textContent = `Benar: ${benarCount()}`;
+  $("prog").style.width = (idx / SOAL.length * 100) + "%";
+  $("qtext").textContent = s.t;
+  ["bBenar","bSalah"].forEach(b => { const el=$(b); el.disabled=false; el.className="choice"; });
+  $("fb").classList.add("hidden"); $("btnNext").classList.add("hidden");
+}
+
+function pilih(val){
+  const s = SOAL[idx]; jawab[idx] = val;
+  const ok = val === s.a;
+  $("bBenar").disabled = $("bSalah").disabled = true;
+  const pick = val ? $("bBenar") : $("bSalah");
+  const right = s.a ? $("bBenar") : $("bSalah");
+  right.classList.add("correct"); if(!ok) pick.classList.add("wrong");
+  const fb = $("fb");
+  fb.className = "fb" + (ok ? "" : " bad");
+  fb.innerHTML = `<strong>${ok ? "Jawaban Anda tepat." : "Jawaban Anda kurang tepat."} Pernyataan ini ${s.a ? "BENAR" : "SALAH"}.</strong>${s.e}`;
+  $("liveScore").textContent = `Benar: ${benarCount()}`;
+  $("btnNext").textContent = idx === SOAL.length-1 ? "Lihat hasil" : "Lanjut";
+  $("btnNext").classList.remove("hidden"); $("btnNext").focus();
+}
+$("bBenar").onclick = () => pilih(true);
+$("bSalah").onclick = () => pilih(false);
+$("btnNext").onclick = () => { if(idx === SOAL.length-1) hasil(); else { idx++; render(); } };
+
+function nilai(){ return Math.round(benarCount() / SOAL.length * 100); }
+function predikat(n){ return n>=85?"Sangat baik":n>=70?"Baik":n>=55?"Cukup":"Perlu belajar lagi"; }
+
+function teksHasil(){
+  const b = benarCount(), n = nilai();
+  let t = `${CONFIG.JUDUL}\nNama: ${nama}\nKelas: ${kelas}\nWaktu: ${new Date().toLocaleString("id-ID")}\nSkor: ${b}/${SOAL.length}  |  Nilai: ${n}  (${predikat(n)})\n\nRincian jawaban:\n`;
+  SOAL.forEach((s,i) => {
+    const j = jawab[i], ok = j === s.a;
+    t += `${i+1}. ${ok?"BENAR":"SALAH"} - jawaban siswa: ${j?"Benar":"Salah"}, kunci: ${s.a?"Benar":"Salah"}\n`;
+  });
+  return t;
+}
+
+function hasil(){
+  const b = benarCount(), n = nilai();
+  $("prog").style.width = "100%";
+  $("who").textContent = `${nama} • ${kelas}`;
+  $("scoreBig").textContent = `${b}/${SOAL.length}`;
+  $("grade").textContent = `Nilai ${n} — ${predikat(n)}`;
+  $("status").textContent = ""; $("btnSend").disabled = false;
+  $("review").innerHTML = SOAL.map((s,i) => {
+    const ok = jawab[i] === s.a;
+    return `<div class="rev"><span class="tag ${ok?"ok":"no"}">${ok?"Benar":"Salah"}</span><strong>${i+1}. ${s.t}</strong>
+      <div class="muted">Jawaban Anda: ${jawab[i]?"Benar":"Salah"} • Kunci: ${s.a?"Benar":"Salah"}</div><div>${s.e}</div></div>`;
+  }).join("");
+  show("result");
+}
+
+$("btnSend").onclick = async () => {
+  if(!CONFIG.FORMSPREE_URL){ $("status").textContent = "Endpoint Formspree belum diisi di bagian CONFIG. Gunakan tombol email atau salin hasil."; return; }
+  $("btnSend").disabled = true; $("status").textContent = "Mengirim hasil…";
+  try{
+    const r = await fetch(CONFIG.FORMSPREE_URL, {
+      method:"POST", headers:{ "Content-Type":"application/json", "Accept":"application/json" },
+      body: JSON.stringify({ _subject:`${CONFIG.JUDUL} - ${nama} (${kelas}) - Nilai ${nilai()}`, nama, kelas, skor:`${benarCount()}/${SOAL.length}`, nilai:nilai(), hasil:teksHasil() })
+    });
+    if(r.ok) $("status").textContent = "Hasil berhasil dikirim ke email guru.";
+    else { $("status").textContent = "Pengiriman gagal. Coba lagi atau gunakan tombol email/salin."; $("btnSend").disabled = false; }
+  }catch(e){ $("status").textContent = "Tidak ada koneksi internet. Coba lagi nanti."; $("btnSend").disabled = false; }
+};
+
+$("btnMail").onclick = () => {
+  const sub = encodeURIComponent(`${CONFIG.JUDUL} - ${nama} (${kelas}) - Nilai ${nilai()}`);
+  location.href = `mailto:${CONFIG.EMAIL_GURU}?subject=${sub}&body=${encodeURIComponent(teksHasil())}`;
+};
+
+$("btnCopy").onclick = async () => {
+  try{ await navigator.clipboard.writeText(teksHasil()); $("status").textContent = "Hasil disalin. Tempel ke email atau chat."; }
+  catch(e){ $("status").textContent = "Gagal menyalin. Gunakan tombol email."; }
+};
+
+$("btnRetry").onclick = () => { idx = 0; jawab = []; show("start"); };
+</script>
+</body>
+</html>
